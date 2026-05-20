@@ -190,6 +190,11 @@
             flex-direction: column;
             align-items: center;
             width: 100%;
+            min-height: 100vh;
+        }
+
+        #game-wrapper {
+            flex: 1;
         }
 
         #ui-bar {
@@ -278,6 +283,12 @@
             width: 100vw;
             background: #0a0a08;
             overflow: hidden;
+        }
+        /* On mobile, canvas height is taller to accommodate pieces above/below puzzle */
+        @media (max-width: 600px) {
+            #game-wrapper {
+                min-height: calc(100vh - 120px);
+            }
         }
 
         canvas {
@@ -463,6 +474,42 @@
             text-align: center;
             border-top: 1px solid var(--border);
             background: var(--bg);
+        }
+
+        /* ── RESPONSIVE: Mobile & Tablet ── */
+        @media (max-width: 600px) {
+            #menu-screen { padding: 32px 14px 50px; }
+            .menu-header { margin-bottom: 36px; }
+            .menu-sub { font-size: 0.55rem; letter-spacing: 0.15em; }
+            .category-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .category-card { height: 140px; }
+            .card-title { font-size: 1.2rem; }
+            .card-inner { padding: 14px; }
+            #ui-bar { padding: 10px 12px; flex-wrap: wrap; gap: 6px; }
+            .ui-left, .ui-right { min-width: unset; gap: 8px; }
+            .ui-center { order: -1; width: 100%; flex: unset; }
+            .ui-category { font-size: 0.9rem; }
+            .ui-level, .ui-run-badge { font-size: 0.5rem; }
+            .timer-chip { font-size: 0.6rem; }
+            .icon-btn { padding: 6px 10px; font-size: 0.55rem; }
+            #game-footer { font-size: 0.52rem; padding: 10px 12px; letter-spacing: 0.05em; }
+            .complete-title { font-size: 2.2rem; letter-spacing: 0.12em; }
+            .complete-sub, .complete-run-note { font-size: 0.55rem; letter-spacing: 0.1em; }
+            .complete-stats { gap: 20px; }
+            .stat-val { font-size: 1.5rem; }
+            .complete-btn { padding: 12px 22px; font-size: 0.6rem; }
+            .complete-btns { flex-direction: column; align-items: center; }
+        }
+        @media (max-width: 380px) {
+            .category-grid { grid-template-columns: 1fr; }
+            .category-card { height: 130px; }
+        }
+        @media (min-width: 601px) and (max-width: 900px) {
+            #menu-screen { padding: 40px 20px 60px; }
+            .category-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+            .category-card { height: 175px; }
+            #ui-bar { padding: 12px 18px; }
+            .ui-left, .ui-right { min-width: 130px; }
         }
     </style>
 </head>
@@ -670,8 +717,8 @@ let timerInterval, solveInterval;
 let totalRunTime   = 0;
 
 const puzzleImage  = new Image();
-const PUZZLE_SIZE  = 500;
-const PUZZLE_Y     = 30;
+let   PUZZLE_SIZE  = 500;   // recomputed on resize
+let   PUZZLE_Y     = 30;
 let   puzzleX      = 0;
 
 // DOM refs
@@ -747,10 +794,24 @@ function backToMenu() {
 // ══════════════════════════════════════════════
 
 function resizeCanvas() {
-    const h = Math.min(window.innerHeight - 120, 580);
-    canvas.width  = window.innerWidth;
-    canvas.height = h;
-    gameWrapper.style.height = h + 'px';
+    const vw = window.innerWidth;
+
+    // Scale puzzle to fit screen with side margins
+    if (vw <= 480) {
+        PUZZLE_SIZE = Math.min(vw - 20, 340);
+        PUZZLE_Y = 16;
+    } else if (vw <= 900) {
+        PUZZLE_SIZE = Math.min(vw - 40, 440);
+        PUZZLE_Y = 24;
+    } else {
+        PUZZLE_SIZE = 500;
+        PUZZLE_Y = 30;
+    }
+
+    const h = Math.min(window.innerHeight - 110, PUZZLE_SIZE + 80);
+    canvas.width  = vw;
+    canvas.height = Math.max(h, PUZZLE_SIZE + 40);
+    gameWrapper.style.height = canvas.height + 'px';
     puzzleX = (canvas.width - PUZZLE_SIZE) / 2;
     previewOverlay.style.left   = `${puzzleX}px`;
     previewOverlay.style.top    = `${PUZZLE_Y}px`;
@@ -809,6 +870,8 @@ function startLevel() {
     setTimerDisplay(previewTimerEl, 'Preview', '6.0s');
     setTimerDisplay(solveTimerEl,   'Time',    '0.0s');
     renderScoreboard();
+
+    resizeCanvas(); // ensure PUZZLE_SIZE is current before creating pieces
 
     const pool   = activeCategory.pools[currentPool];
     const imgId  = pool[(currentLevel - 1) % pool.length];
@@ -871,16 +934,30 @@ function startScatterPhase() {
     previewOverlay.style.opacity = 0;
     setTimerDisplay(previewTimerEl, 'Assemble', '—');
 
+    const narrowScreen = canvas.width < 600;
     pieces.forEach(p => {
-        const onLeft = Math.random() < 0.5;
-        if (onLeft) {
-            p.x = 10 + Math.random() * Math.max(10, puzzleX - p.size - 40);
+        if (narrowScreen) {
+            // On mobile: scatter pieces above and below the puzzle
+            const above = Math.random() < 0.5;
+            p.x = 8 + Math.random() * Math.max(8, canvas.width - p.size - 16);
+            if (above) {
+                p.y = 4 + Math.random() * Math.max(4, PUZZLE_Y - p.size - 8);
+            } else {
+                const minY = PUZZLE_Y + PUZZLE_SIZE + 8;
+                const maxY = Math.max(minY + 4, canvas.height - p.size - 8);
+                p.y = minY + Math.random() * (maxY - minY);
+            }
         } else {
-            const minX = puzzleX + PUZZLE_SIZE + 40;
-            const maxX = Math.max(minX + 10, canvas.width - 240 - p.size);
-            p.x = minX + Math.random() * (maxX - minX);
+            const onLeft = Math.random() < 0.5;
+            if (onLeft) {
+                p.x = 10 + Math.random() * Math.max(10, puzzleX - p.size - 40);
+            } else {
+                const minX = puzzleX + PUZZLE_SIZE + 40;
+                const maxX = Math.max(minX + 10, canvas.width - 240 - p.size);
+                p.x = minX + Math.random() * (maxX - minX);
+            }
+            p.y = 20 + Math.random() * (canvas.height - p.size - 40);
         }
-        p.y = 20 + Math.random() * (canvas.height - p.size - 40);
         p.isSnapped = false;
     });
 
