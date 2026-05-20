@@ -294,7 +294,8 @@
         canvas {
             position: absolute;
             top: 0; left: 0;
-            width: 100%; height: 100%;
+            /* NO width/height 100% — canvas pixel size must match CSS size exactly */
+            display: block;
         }
 
         #preview-overlay {
@@ -798,33 +799,49 @@ function resizeCanvas() {
 
     // Scale puzzle to fit screen with side margins
     if (vw <= 480) {
-        PUZZLE_SIZE = Math.min(vw - 20, 340);
-        PUZZLE_Y = 16;
+        PUZZLE_SIZE = Math.min(vw - 16, 340);
+        PUZZLE_Y = 12;
     } else if (vw <= 900) {
         PUZZLE_SIZE = Math.min(vw - 40, 440);
-        PUZZLE_Y = 24;
+        PUZZLE_Y = 20;
     } else {
         PUZZLE_SIZE = 500;
         PUZZLE_Y = 30;
     }
 
-    const h = Math.min(window.innerHeight - 110, PUZZLE_SIZE + 80);
-    canvas.width  = vw;
-    canvas.height = Math.max(h, PUZZLE_SIZE + 40);
-    gameWrapper.style.height = canvas.height + 'px';
-    puzzleX = (canvas.width - PUZZLE_SIZE) / 2;
-    previewOverlay.style.left   = `${puzzleX}px`;
-    previewOverlay.style.top    = `${PUZZLE_Y}px`;
-    previewOverlay.style.width  = `${PUZZLE_SIZE}px`;
-    previewOverlay.style.height = `${PUZZLE_SIZE}px`;
+    // On mobile pieces go above+below, so canvas needs extra vertical room
+    const isMobile = vw < 600;
+    const pieceZone = isMobile ? PUZZLE_SIZE * 0.6 : 0; // space above+below for pieces
+    const topbarH   = document.getElementById('ui-bar').offsetHeight || 60;
+    const footerH   = document.getElementById('game-footer') ? 44 : 0;
+    const availH    = window.innerHeight - topbarH - footerH;
 
-    // Reposition score sidebar for narrow screens
+    const canvasH = isMobile
+        ? Math.max(PUZZLE_SIZE + pieceZone * 2 + 40, availH)
+        : Math.max(PUZZLE_SIZE + 60, Math.min(availH, 640));
+
+    const canvasW = vw;
+
+    // Set BOTH the pixel resolution AND the CSS size identically — no scaling mismatch
+    canvas.width  = canvasW;
+    canvas.height = canvasH;
+    canvas.style.width  = canvasW + 'px';
+    canvas.style.height = canvasH + 'px';
+
+    gameWrapper.style.width  = canvasW + 'px';
+    gameWrapper.style.height = canvasH + 'px';
+
+    puzzleX = Math.round((canvasW - PUZZLE_SIZE) / 2);
+
+    previewOverlay.style.left   = puzzleX + 'px';
+    previewOverlay.style.top    = PUZZLE_Y + 'px';
+    previewOverlay.style.width  = PUZZLE_SIZE + 'px';
+    previewOverlay.style.height = PUZZLE_SIZE + 'px';
+
+    // Score sidebar only on wide screens
     const sidebar = document.getElementById('score-sidebar');
-    if (canvas.width < 860) {
-        sidebar.style.display = 'none';
-    } else {
-        sidebar.style.display = 'flex';
-    }
+    sidebar.style.display = canvasW >= 860 ? 'flex' : 'none';
+
     draw();
 }
 
@@ -937,15 +954,19 @@ function startScatterPhase() {
     const narrowScreen = canvas.width < 600;
     pieces.forEach(p => {
         if (narrowScreen) {
-            // On mobile: scatter pieces above and below the puzzle
-            const above = Math.random() < 0.5;
-            p.x = 8 + Math.random() * Math.max(8, canvas.width - p.size - 16);
-            if (above) {
-                p.y = 4 + Math.random() * Math.max(4, PUZZLE_Y - p.size - 8);
+            // On mobile: scatter pieces above and below the puzzle zone
+            const aboveZoneEnd   = PUZZLE_Y - 6;
+            const belowZoneStart = PUZZLE_Y + PUZZLE_SIZE + 6;
+            const aboveOk = aboveZoneEnd > p.size + 4;
+            const belowOk = canvas.height - belowZoneStart > p.size + 4;
+            const above   = aboveOk && (!belowOk || Math.random() < 0.5);
+            p.x = 6 + Math.random() * Math.max(0, canvas.width - p.size - 12);
+            if (above && aboveOk) {
+                p.y = 4 + Math.random() * Math.max(0, aboveZoneEnd - p.size - 4);
+            } else if (belowOk) {
+                p.y = belowZoneStart + Math.random() * Math.max(0, canvas.height - belowZoneStart - p.size - 6);
             } else {
-                const minY = PUZZLE_Y + PUZZLE_SIZE + 8;
-                const maxY = Math.max(minY + 4, canvas.height - p.size - 8);
-                p.y = minY + Math.random() * (maxY - minY);
+                p.x = 6; p.y = 6; // last resort
             }
         } else {
             const onLeft = Math.random() < 0.5;
@@ -1029,9 +1050,15 @@ function drawPiece(p) {
 let dragOffsetX = 0, dragOffsetY = 0;
 
 function getPos(e) {
-    const rect   = canvas.getBoundingClientRect();
-    const src    = e.touches ? e.touches[0] : e;
-    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+    const rect  = canvas.getBoundingClientRect();
+    const src   = e.touches ? e.touches[0] : e;
+    // Scale touch/mouse coords to canvas pixel space (handles any DPR or CSS scaling)
+    const scaleX = canvas.width  / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+        x: (src.clientX - rect.left) * scaleX,
+        y: (src.clientY - rect.top)  * scaleY
+    };
 }
 
 function onStart(e) {
@@ -1076,9 +1103,12 @@ function onEnd() {
 canvas.addEventListener('mousedown',  onStart);
 window.addEventListener('mousemove',  onMove);
 window.addEventListener('mouseup',    onEnd);
-canvas.addEventListener('touchstart', onStart, { passive: true });
-window.addEventListener('touchmove',  onMove,  { passive: true });
-window.addEventListener('touchend',   onEnd);
+canvas.addEventListener('touchstart', onStart, { passive: false });
+window.addEventListener('touchmove', function(e) {
+    if (selectedPiece) e.preventDefault(); // stop page scroll while dragging
+    onMove(e);
+}, { passive: false });
+window.addEventListener('touchend', onEnd);
 
 // ══════════════════════════════════════════════
 //  WIN CONDITION
