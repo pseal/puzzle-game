@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle Gallery</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #0d0d0b;
+            --surface:   #141410;
+            --card:      #1a1a15;
+            --border:    rgba(255,255,255,0.07);
+            --text:      #e8e4d8;
+            --muted:     #6b6860;
+            --accent:    #c9a96e;
+            --accent2:   #8fb8a0;
+            --warm:      #d4956a;
+            --snap:      rgba(201,169,110,0.35);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Subtle grain overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.5;
+        }
+
+        /* ── MENU ── */
+        #menu-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 56px 28px 80px;
+        }
+
+        .menu-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .menu-logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.8rem, 6vw, 5rem);
+            font-weight: 300;
+            letter-spacing: 0.18em;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .menu-logo span {
+            color: var(--accent);
+        }
+
+        .menu-sub {
+            font-size: 0.72rem;
+            color: var(--muted);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            margin-top: 14px;
+        }
+
+        .divider {
+            width: 60px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            margin: 20px auto 0;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            width: 100%;
+        }
+
+        .category-card {
+            position: relative;
+            height: 220px;
+            border-radius: 6px;
+            overflow: hidden;
+            cursor: pointer;
+            background: var(--card);
+            border: 1px solid var(--border);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        border-color 0.3s ease,
+                        box-shadow 0.4s ease;
+        }
+
+        .category-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.28;
+            transition: opacity 0.5s ease, transform 0.6s ease;
+        }
+
+        /* Category background images */
+        .card-travel::before     { background-image: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=600&q=80'); }
+        .card-science::before    { background-image: url('https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=600&q=80'); }
+        .card-geography::before  { background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80'); }
+        .card-history::before    { background-image: url('https://images.unsplash.com/photo-1524522173746-f628baad3644?auto=format&fit=crop&w=600&q=80'); }
+        .card-nature::before     { background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=600&q=80'); }
+        .card-architecture::before { background-image: url('https://images.unsplash.com/photo-1486325212027-8081e485255e?auto=format&fit=crop&w=600&q=80'); }
+        .card-ocean::before      { background-image: url('https://images.unsplash.com/photo-1518020382113-a7e8fc38eac9?auto=format&fit=crop&w=600&q=80'); }
+        .card-food::before       { background-image: url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=600&q=80'); }
+        .card-space::before      { background-image: url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80'); }
+        .card-wildlife::before   { background-image: url('https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=600&q=80'); }
+
+        .category-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(201,169,110,0.25);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(201,169,110,0.1);
+        }
+
+        .category-card:hover::before {
+            opacity: 0.5;
+            transform: scale(1.04);
+        }
+
+        .card-inner {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 24px;
+            background: linear-gradient(to top, rgba(13,13,11,0.85) 0%, transparent 60%);
+            z-index: 2;
+        }
+
+        /*.card-label {
+            font-size: 0.65rem;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }*/
+
+        .card-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.9rem;
+            font-weight: 400;
+            letter-spacing: 0.05em;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .card-meta {
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 0.15em;
+            margin-top: 8px;
+        }
+
+        .card-corner {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            font-size: 0.6rem;
+            color: var(--accent);
+            letter-spacing: 0.1em;
+            opacity: 0.7;
+            z-index: 2;
+        }
+
+        /* ── GAME SCREEN ── */
+        #game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        #ui-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 28px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(13,13,11,0.9);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .ui-left, .ui-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-width: 200px;
+        }
+
+        .ui-right { justify-content: flex-end; }
+
+        .ui-center {
+            text-align: center;
+            flex: 1;
+        }
+
+        .ui-category {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.1rem;
+            font-weight: 400;
+            letter-spacing: 0.15em;
+            color: var(--accent);
+        }
+
+        .ui-level {
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .ui-run-badge {
+            font-size: 0.58rem;
+            color: var(--accent2);
+            letter-spacing: 0.15em;
+            margin-top: 2px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .timer-chip {
+            font-size: 0.75rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .timer-chip span {
+            color: var(--accent);
+            font-weight: 400;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            background: #0a0a08;
+            overflow: hidden;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+
+        #preview-overlay {
+            position: absolute;
+            background-size: cover;
+            background-position: center;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+            z-index: 10;
+            border-radius: 2px;
+            box-shadow: 0 0 0 1px rgba(201,169,110,0.2);
+        }
+
+        /* Score sidebar */
+        #score-sidebar {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            width: 200px;
+            background: rgba(20, 20, 16, 0.88);
+            backdrop-filter: blur(16px);
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            padding: 18px 14px;
+            z-index: 15;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-title {
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.25em;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .score-list {
+            list-style: none;
+            overflow-y: auto;
+            flex-grow: 1;
+            padding-right: 2px;
+        }
+
+        .score-list::-webkit-scrollbar { width: 3px; }
+        .score-list::-webkit-scrollbar-track { background: transparent; }
+        .score-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.68rem;
+            padding: 5px 3px;
+            border-bottom: 1px solid rgba(255,255,255,0.025);
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+
+        .score-item.active-level {
+            color: var(--text);
+            background: rgba(201,169,110,0.08);
+            border-radius: 3px;
+            padding: 5px 6px;
+        }
+
+        .score-val { color: var(--accent2); font-size: 0.65rem; }
+        .score-item.active-level .score-val { color: var(--accent); }
+
+        /* Completion overlay */
+        #complete-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(13,13,11,0.92);
+            backdrop-filter: blur(20px);
+            z-index: 30;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            text-align: center;
+            gap: 20px;
+        }
+
+        #complete-overlay.visible {
+            display: flex;
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .complete-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 300;
+            color: var(--accent);
+            letter-spacing: 0.2em;
+        }
+
+        .complete-sub {
+            font-size: 0.7rem;
+            color: var(--muted);
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+        }
+
+        .complete-run-note {
+            font-size: 0.65rem;
+            color: var(--accent2);
+            letter-spacing: 0.15em;
+            margin-top: -8px;
+        }
+
+        .complete-btn {
+            background: var(--accent);
+            color: var(--bg);
+            border: none;
+            padding: 14px 40px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            transition: background 0.2s;
+            margin: 4px;
+        }
+
+        .complete-btn:hover { background: #d4b47e; }
+
+        .complete-btn.secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        .complete-btn.secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .complete-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+        .complete-stats {
+            display: flex;
+            gap: 40px;
+            margin: 10px 0;
+        }
+
+        .stat-block {
+            text-align: center;
+        }
+
+        .stat-val {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            color: var(--accent);
+            font-weight: 400;
+        }
+
+        /*.stat-label {
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }*/
+
+        #game-footer {
+            padding: 14px 28px;
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══════════════ MENU ══════════════ -->
+<div id="menu-screen">
+    <div class="menu-header">
+        <div class="menu-logo">Puzzle Gallery</div>
+        <div class="divider"></div>
+        <div class="menu-sub">Select a set · 15 levels per run · infinite replays</div>
+    </div>
+
+    <div class="category-grid" id="category-grid">
+        <!-- Cards injected by JS -->
+    </div>
+</div>
+
+<!-- ══════════════ GAME ══════════════ -->
+<div id="game-screen">
+    <div id="ui-bar">
+        <div class="ui-left">
+            <button class="icon-btn" onclick="backToMenu()">← Back</button>
+        </div>
+        <div class="ui-center">
+            <div class="ui-category" id="ui-category">Set 1</div>
+            <div class="ui-level" id="ui-level">Level 01 / 15</div>
+            <div class="ui-run-badge" id="ui-run-badge"></div>
+        </div>
+        <div class="ui-right">
+            <div class="timer-chip" id="preview-timer">Preview <span>6.0s</span></div>
+            <div class="timer-chip" id="solve-timer">Time <span>0.0s</span></div>
+        </div>
+    </div>
+
+    <div id="game-wrapper">
+        <div id="preview-overlay"></div>
+        <div id="score-sidebar">
+            <div class="sidebar-title">Best Times</div>
+            <ul class="score-list" id="score-list"></ul>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div id="complete-overlay">
+            <div class="complete-sub" id="complete-sub">Set Complete</div>
+            <div class="complete-title">Solved.</div>
+            <div class="complete-run-note" id="complete-run-note"></div>
+            <div class="complete-stats" id="complete-stats"></div>
+            <div class="complete-btns">
+                <button class="complete-btn" onclick="playAgain()">Play Again (New Puzzles)</button>
+                <button class="complete-btn secondary" onclick="backToMenu()">Choose Set</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-footer">
+        Study the image carefully · Drag and drop pieces into the grid · Pieces snap when close enough
+    </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  DATA — categories with multiple pools
+// ══════════════════════════════════════════════
+
+const LEVELS_PER_RUN = 15;
+
+const CATEGORIES = [
+    {
+        id: 'travel',
+        name: 'Set 1',
+        
+        css: 'card-travel',
+        
+        // Each pool = 15 unique image IDs. We have 3 pools → infinite replays always feel fresh.
+        pools: [
+            [1043,1047,1057,1069,14,16,28,43,48,54,55,57,61,62,65],
+            [76,80,82,83,84,85,87,88,89,90,92,93,94,95,97],
+            [98,99,100,101,102,104,105,106,107,108,109,110,111,112,114]
+        ]
+    },
+    {
+        id: 'nature',
+        name: 'Set 2',
+        
+        css: 'card-nature',
+        
+        pools: [
+            [117,118,119,121,122,123,124,125,126,127,128,129,130,131,132],
+            [133,134,135,136,137,138,139,140,141,142,143,144,145,146,147],
+            [148,149,150,151,152,153,154,155,156,157,158,159,160,161,162]
+        ]
+    },
+    {
+        id: 'architecture',
+        name: 'Set 3',
+        
+        css: 'card-architecture',
+        
+        pools: [
+            [163,164,165,166,167,168,169,170,171,172,173,174,175,176,177],
+            [178,179,180,181,182,183,184,185,186,187,188,189,190,191,192],
+            [193,194,195,196,197,198,199,200,201,202,203,204,205,206,207]
+        ]
+    },
+    {
+        id: 'ocean',
+        name: 'Set 4',
+        
+        css: 'card-ocean',
+        
+        pools: [
+            [209,210,211,212,213,214,215,216,217,218,219,220,221,222,223],
+            [224,225,226,227,228,229,230,231,232,233,234,235,236,237,238],
+            [239,240,241,242,243,244,245,246,247,248,249,250,251,252,253]
+        ]
+    },
+    {
+        id: 'space',
+        name: 'Set 5',
+        
+        css: 'card-space',
+        
+        pools: [
+            [1050,1051,1052,1053,1054,1055,1056,1057,1058,1059,1060,1061,1062,1063,1064],
+            [1065,1066,1067,1068,1069,1070,1071,1072,1073,1074,1075,1076,1077,1078,1079],
+            [1080,1081,1082,1083,1084,1085,1086,1087,1088,1089,1090,254,255,256,257]
+        ]
+    },
+    {
+        id: 'science',
+        name: 'Set 6',
+        
+        css: 'card-science',
+        
+        pools: [
+            [1012,1019,1036,1039,1042,1044,1067,1072,1082,96,258,259,260,261,262],
+            [263,264,265,266,267,268,269,270,271,272,273,274,275,276,277],
+            [278,279,280,281,282,283,284,285,286,287,288,289,290,291,292]
+        ]
+    },
+    {
+        id: 'wildlife',
+        name: 'Set 7',
+        
+        css: 'card-wildlife',
+        
+        pools: [
+            [293,294,295,296,297,298,299,300,301,302,303,304,305,306,307],
+            [308,309,310,311,312,313,314,315,316,317,318,319,320,321,322],
+            [323,324,325,326,327,328,329,330,331,332,333,334,335,336,337]
+        ]
+    },
+    {
+        id: 'geography',
+        name: 'Set 8',
+        
+        css: 'card-geography',
+        
+        pools: [
+            [1015,1016,1018,1024,1025,1035,1040,1050,1053,1056,338,339,340,341,342],
+            [343,344,345,346,347,348,349,350,351,352,353,354,355,356,357],
+            [358,359,360,361,362,363,364,365,366,367,368,369,370,371,372]
+        ]
+    },
+    {
+        id: 'food',
+        name: 'Set 9',
+        
+        css: 'card-food',
+        
+        pools: [
+            [429,431,432,433,435,436,438,439,440,442,443,446,447,449,450],
+            [451,452,453,454,455,456,457,458,459,460,461,462,463,464,465],
+            [466,467,468,469,470,471,472,473,474,475,476,477,478,479,480]
+        ]
+    },
+    {
+        id: 'history',
+        name: 'Set 10',
+        
+        css: 'card-history',
+        
+        pools: [
+            [1023,1031,1048,1051,1052,1055,1059,1062,1068,1071,481,482,483,484,485],
+            [486,487,488,489,490,491,492,493,494,495,496,497,498,499,500],
+            [501,502,503,504,505,506,507,508,509,510,511,512,513,514,515]
+        ]
+    }
+];
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+
+let activeCategory = null;
+let currentLevel   = 1;
+let currentPool    = 0;   // which pool (run index)
+let gridSize       = 2;
+let pieces         = [];
+let selectedPiece  = null;
+let isPreviewPhase = true;
+let previewTimeLeft = 6.0;
+let solveTimeElapsed = 0.0;
+let timerInterval, solveInterval;
+let totalRunTime   = 0;
+
+const puzzleImage  = new Image();
+const PUZZLE_SIZE  = 500;
+const PUZZLE_Y     = 30;
+let   puzzleX      = 0;
+
+// DOM refs
+const canvas          = document.getElementById('gameCanvas');
+const ctx             = canvas.getContext('2d');
+const menuScreen      = document.getElementById('menu-screen');
+const gameScreen      = document.getElementById('game-screen');
+const previewOverlay  = document.getElementById('preview-overlay');
+const previewTimerEl  = document.getElementById('preview-timer');
+const solveTimerEl    = document.getElementById('solve-timer');
+const uiCategory      = document.getElementById('ui-category');
+const uiLevel         = document.getElementById('ui-level');
+const uiRunBadge      = document.getElementById('ui-run-badge');
+const scoreListEl     = document.getElementById('score-list');
+const completeOverlay = document.getElementById('complete-overlay');
+const completeRunNote = document.getElementById('complete-run-note');
+const completeStats   = document.getElementById('complete-stats');
+const completeSub     = document.getElementById('complete-sub');
+const gameWrapper     = document.getElementById('game-wrapper');
+
+// ══════════════════════════════════════════════
+//  BUILD MENU
+// ══════════════════════════════════════════════
+
+function buildMenu() {
+    const grid = document.getElementById('category-grid');
+    grid.innerHTML = '';
+    CATEGORIES.forEach(cat => {
+        const card = document.createElement('div');
+        card.className = `category-card ${cat.css}`;
+        card.onclick = () => launchCategory(cat);
+        card.innerHTML = `
+            <div class="card-inner">
+                <div class="card-title">${cat.name}</div>
+            </div>`;
+        grid.appendChild(card);
+    });
+}
+
+// ══════════════════════════════════════════════
+//  LAUNCH / NAVIGATION
+// ══════════════════════════════════════════════
+
+function launchCategory(cat, poolIndex = 0) {
+    activeCategory   = cat;
+    currentLevel     = 1;
+    currentPool      = poolIndex;
+    totalRunTime     = 0;
+    completeOverlay.classList.remove('visible');
+    menuScreen.style.display  = 'none';
+    gameScreen.style.display  = 'flex';
+    resizeCanvas();
+    renderScoreboard();
+    startLevel();
+}
+
+function playAgain() {
+    // Advance to next pool (wraps around)
+    const nextPool = (currentPool + 1) % activeCategory.pools.length;
+    launchCategory(activeCategory, nextPool);
+}
+
+function backToMenu() {
+    clearInterval(timerInterval);
+    clearInterval(solveInterval);
+    gameScreen.style.display = 'none';
+    menuScreen.style.display = 'flex';
+    completeOverlay.classList.remove('visible');
+}
+
+// ══════════════════════════════════════════════
+//  CANVAS
+// ══════════════════════════════════════════════
+
+function resizeCanvas() {
+    const h = Math.min(window.innerHeight - 120, 580);
+    canvas.width  = window.innerWidth;
+    canvas.height = h;
+    gameWrapper.style.height = h + 'px';
+    puzzleX = (canvas.width - PUZZLE_SIZE) / 2;
+    previewOverlay.style.left   = `${puzzleX}px`;
+    previewOverlay.style.top    = `${PUZZLE_Y}px`;
+    previewOverlay.style.width  = `${PUZZLE_SIZE}px`;
+    previewOverlay.style.height = `${PUZZLE_SIZE}px`;
+
+    // Reposition score sidebar for narrow screens
+    const sidebar = document.getElementById('score-sidebar');
+    if (canvas.width < 860) {
+        sidebar.style.display = 'none';
+    } else {
+        sidebar.style.display = 'flex';
+    }
+    draw();
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// ══════════════════════════════════════════════
+//  SCOREBOARD
+// ══════════════════════════════════════════════
+
+function scoreKey(level) {
+    return `mosaic_${activeCategory.id}_pool${currentPool}_lvl${level}`;
+}
+
+function renderScoreboard() {
+    uiCategory.textContent = activeCategory.name;
+    uiLevel.textContent    = `Level ${String(currentLevel).padStart(2,'0')} / ${LEVELS_PER_RUN}`;
+    const runNum = currentPool + 1;
+    uiRunBadge.textContent = `Run #${runNum} of ${activeCategory.pools.length}`;
+
+    scoreListEl.innerHTML = '';
+    for (let i = 1; i <= LEVELS_PER_RUN; i++) {
+        const saved = localStorage.getItem(scoreKey(i));
+        const val   = saved ? `${parseFloat(saved).toFixed(1)}s` : '—';
+        const li    = document.createElement('li');
+        li.className = `score-item${i === currentLevel ? ' active-level' : ''}`;
+        li.innerHTML = `<span>Lvl ${String(i).padStart(2,'0')}</span><span class="score-val">${val}</span>`;
+        scoreListEl.appendChild(li);
+    }
+}
+
+// ══════════════════════════════════════════════
+//  LEVEL START
+// ══════════════════════════════════════════════
+
+function startLevel() {
+    clearInterval(timerInterval);
+    clearInterval(solveInterval);
+
+    // Grid grows: 2×2 → 3×3 → 4×4 → 5×5 → 6×6 across 15 levels
+    gridSize = Math.min(2 + Math.floor((currentLevel - 1) / 3), 6);
+
+    solveTimeElapsed = 0.0;
+    setTimerDisplay(previewTimerEl, 'Preview', '6.0s');
+    setTimerDisplay(solveTimerEl,   'Time',    '0.0s');
+    renderScoreboard();
+
+    const pool   = activeCategory.pools[currentPool];
+    const imgId  = pool[(currentLevel - 1) % pool.length];
+    puzzleImage.crossOrigin = 'anonymous';
+    puzzleImage.src = `https://picsum.photos/id/${imgId}/500/500`;
+
+    puzzleImage.onload = () => {
+        previewOverlay.style.backgroundImage = `url(${puzzleImage.src})`;
+        previewOverlay.style.opacity = 1;
+        isPreviewPhase  = true;
+        previewTimeLeft = 6.0;
+
+        createPieces();
+        draw();
+
+        timerInterval = setInterval(() => {
+            previewTimeLeft = Math.max(0, previewTimeLeft - 0.1);
+            setTimerDisplay(previewTimerEl, 'Preview', previewTimeLeft.toFixed(1) + 's');
+            if (previewTimeLeft <= 0) {
+                clearInterval(timerInterval);
+                startScatterPhase();
+            }
+        }, 100);
+    };
+
+    puzzleImage.onerror = () => {
+        // Fallback: skip to next level
+        if (currentLevel < LEVELS_PER_RUN) { currentLevel++; startLevel(); }
+    };
+}
+
+function setTimerDisplay(el, label, val) {
+    el.innerHTML = `${label} <span>${val}</span>`;
+}
+
+// ══════════════════════════════════════════════
+//  PIECES
+// ══════════════════════════════════════════════
+
+function createPieces() {
+    pieces = [];
+    const s = PUZZLE_SIZE / gridSize;
+    for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+            pieces.push({
+                id:      r * gridSize + c,
+                sx:      c * s, sy: r * s, size: s,
+                x:       puzzleX + c * s,
+                y:       PUZZLE_Y + r * s,
+                targetX: puzzleX + c * s,
+                targetY: PUZZLE_Y + r * s,
+                isSnapped: false
+            });
+        }
+    }
+}
+
+function startScatterPhase() {
+    isPreviewPhase = false;
+    previewOverlay.style.opacity = 0;
+    setTimerDisplay(previewTimerEl, 'Assemble', '—');
+
+    pieces.forEach(p => {
+        const onLeft = Math.random() < 0.5;
+        if (onLeft) {
+            p.x = 10 + Math.random() * Math.max(10, puzzleX - p.size - 40);
+        } else {
+            const minX = puzzleX + PUZZLE_SIZE + 40;
+            const maxX = Math.max(minX + 10, canvas.width - 240 - p.size);
+            p.x = minX + Math.random() * (maxX - minX);
+        }
+        p.y = 20 + Math.random() * (canvas.height - p.size - 40);
+        p.isSnapped = false;
+    });
+
+    solveInterval = setInterval(() => {
+        solveTimeElapsed += 0.1;
+        setTimerDisplay(solveTimerEl, 'Time', solveTimeElapsed.toFixed(1) + 's');
+    }, 100);
+
+    draw();
+}
+
+// ══════════════════════════════════════════════
+//  DRAW
+// ══════════════════════════════════════════════
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Grid background
+    ctx.fillStyle = '#0f0f0c';
+    ctx.fillRect(puzzleX, PUZZLE_Y, PUZZLE_SIZE, PUZZLE_SIZE);
+
+    if (isPreviewPhase) return;
+
+    // Grid lines
+    const s = PUZZLE_SIZE / gridSize;
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth   = 1;
+    for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+            ctx.strokeRect(puzzleX + c * s, PUZZLE_Y + r * s, s, s);
+        }
+    }
+
+    // Snapped first, then floating, selected on top
+    const sorted = [...pieces].sort((a, b) => {
+        if (a === selectedPiece) return 1;
+        if (b === selectedPiece) return -1;
+        return (a.isSnapped ? 0 : 1) - (b.isSnapped ? 0 : 1);
+    });
+
+    sorted.forEach(p => drawPiece(p));
+}
+
+function drawPiece(p) {
+    ctx.save();
+    if (!p.isSnapped) {
+        ctx.shadowColor   = 'rgba(0,0,0,0.7)';
+        ctx.shadowBlur    = p === selectedPiece ? 20 : 10;
+        ctx.shadowOffsetY = p === selectedPiece ? 8  : 4;
+    }
+    ctx.drawImage(puzzleImage, p.sx, p.sy, p.size, p.size, p.x, p.y, p.size, p.size);
+    if (p.isSnapped) {
+        ctx.strokeStyle = 'rgba(201,169,110,0.18)';
+    } else if (p === selectedPiece) {
+        ctx.strokeStyle = 'rgba(201,169,110,0.6)';
+    } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    }
+    ctx.lineWidth = 1;
+    ctx.strokeRect(p.x, p.y, p.size, p.size);
+    ctx.restore();
+}
+
+// ══════════════════════════════════════════════
+//  DRAG
+// ══════════════════════════════════════════════
+
+let dragOffsetX = 0, dragOffsetY = 0;
+
+function getPos(e) {
+    const rect   = canvas.getBoundingClientRect();
+    const src    = e.touches ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+}
+
+function onStart(e) {
+    if (isPreviewPhase) return;
+    const pos = getPos(e);
+    for (let i = pieces.length - 1; i >= 0; i--) {
+        const p = pieces[i];
+        if (!p.isSnapped && pos.x >= p.x && pos.x <= p.x + p.size && pos.y >= p.y && pos.y <= p.y + p.size) {
+            selectedPiece = p;
+            dragOffsetX   = pos.x - p.x;
+            dragOffsetY   = pos.y - p.y;
+            pieces.splice(i, 1);
+            pieces.push(selectedPiece);
+            break;
+        }
+    }
+}
+
+function onMove(e) {
+    if (!selectedPiece) return;
+    const pos        = getPos(e);
+    selectedPiece.x  = pos.x - dragOffsetX;
+    selectedPiece.y  = pos.y - dragOffsetY;
+    draw();
+}
+
+function onEnd() {
+    if (!selectedPiece) return;
+    const threshold = Math.max(20, 40 - gridSize * 3);
+    const dx = Math.abs(selectedPiece.x - selectedPiece.targetX);
+    const dy = Math.abs(selectedPiece.y - selectedPiece.targetY);
+    if (dx < threshold && dy < threshold) {
+        selectedPiece.x        = selectedPiece.targetX;
+        selectedPiece.y        = selectedPiece.targetY;
+        selectedPiece.isSnapped = true;
+    }
+    selectedPiece = null;
+    draw();
+    checkWin();
+}
+
+canvas.addEventListener('mousedown',  onStart);
+window.addEventListener('mousemove',  onMove);
+window.addEventListener('mouseup',    onEnd);
+canvas.addEventListener('touchstart', onStart, { passive: true });
+window.addEventListener('touchmove',  onMove,  { passive: true });
+window.addEventListener('touchend',   onEnd);
+
+// ══════════════════════════════════════════════
+//  WIN CONDITION
+// ══════════════════════════════════════════════
+
+function checkWin() {
+    if (!pieces.every(p => p.isSnapped)) return;
+    clearInterval(solveInterval);
+
+    totalRunTime += solveTimeElapsed;
+
+    // Save best time
+    const key  = scoreKey(currentLevel);
+    const best = localStorage.getItem(key);
+    if (!best || solveTimeElapsed < parseFloat(best)) {
+        localStorage.setItem(key, solveTimeElapsed.toString());
+    }
+
+    setTimeout(() => {
+        if (currentLevel < LEVELS_PER_RUN) {
+            currentLevel++;
+            startLevel();
+        } else {
+            showComplete();
+        }
+    }, 500);
+}
+
+function showComplete() {
+    renderScoreboard();
+
+    const nextPool   = (currentPool + 1) % activeCategory.pools.length;
+    const runNum     = currentPool + 1;
+    const totalPools = activeCategory.pools.length;
+
+    completeSub.textContent     = `${activeCategory.name} · Run #${runNum} of ${totalPools}`;
+    completeRunNote.textContent = `Next replay will use a completely different set of puzzles (Run #${nextPool + 1}).`;
+
+    completeStats.innerHTML = `
+        <div class="stat-block">
+            <div class="stat-val">${LEVELS_PER_RUN}</div>
+            <div class="stat-label">Levels Solved</div>
+        </div>
+        <div class="stat-block">
+            <div class="stat-val">${totalRunTime.toFixed(1)}s</div>
+            <div class="stat-label">Total Time</div>
+        </div>
+        <div class="stat-block">
+            <div class="stat-val">${(totalRunTime / LEVELS_PER_RUN).toFixed(1)}s</div>
+            <div class="stat-label">Avg / Level</div>
+        </div>`;
+
+    completeOverlay.classList.add('visible');
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+
+buildMenu();
+</script>
+</body>
+</html>
